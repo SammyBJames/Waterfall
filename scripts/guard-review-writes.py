@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """PreToolUse hook that keeps Waterfall reviewers from editing the user's tree.
 
-Every Waterfall agent except the implementer (the reviewers, the validator, the
-researcher, the plan and architecture reviewers and the prototyper) may write only
-inside a snapshot worktree made by tree.sh (a path containing /waterfall-review.)
-or under .claude/plans/ or .claude/reviews/, where report files live. Other
+Every Waterfall agent except the implementer (the reviewers, auditors, architects,
+researcher, validator and prototyper) may write only inside a snapshot worktree
+made by tree.sh (a path containing /waterfall-review.) or under .claude/plans/ or
+.claude/reviews/, where report files live. Other
 agents pass through unchecked. Exit code 2 blocks the tool call and shows the
 message to the agent.
 """

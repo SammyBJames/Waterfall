@@ -1,6 +1,6 @@
 # <Feature title>
 
-Status: draft | approved (YYYY-MM-DD) | in progress | final review | done
+Status: survey (refactor only) | draft | approved (YYYY-MM-DD) | in progress | final review | done
 Commit mode: claude-commits | review
 Review comments: fix | leave
 Trunk: <branch>    Stack base: <branch>    Remote: <name> | none
@@ -81,6 +81,7 @@ Steps are numbered through the whole plan. Each group ends at a push point.
 - Review: full | light (why)
 - Implementer: sonnet | opus (why)
 - Goal: what the step delivers, in a sentence or two.
+- Behavior: unchanged | changes: what (refactor plans only)
 - Units: the units it creates or extends, from the Units table.
 - Files: the files it's expected to create or change, by path.
 - Interfaces: consumes (exact names and signatures, from existing code or earlier steps); produces (exact names and signatures later steps rely on, or the contract it must meet). Internals are left to the implementer.
