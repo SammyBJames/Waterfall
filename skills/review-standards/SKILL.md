@@ -18,6 +18,8 @@ Treat the implementer's report, choices and concerns as claims to check and plac
 
 **Check results** come from `checks.py`, which stores them by tree. The orchestrator gives you the result, and `"${CLAUDE_PLUGIN_ROOT}/scripts/checks.py" <checks config> --cached` reprints it with the logs' path. Don't run the full suite; run only the tests your findings and mutations need.
 
+**PR review.** When the prompt says `PR review`, you're reviewing a collaborator's pull request or stack, whose code isn't in the user's checkout. The review directory's `context.md` stands in for the plan: its objective for the requirements, its Quality bar, and its CI results for the check results. Read code at the commits the prompt gives, in a snapshot worktree taken there (below) or with `git show <commit>:<path>`, never in the user's working tree, which may be on another branch. Write each finding's `Where` and `Comment` as `references/pr-comments.md` describes.
+
 **Lean panel.** At a push point the prompt says `lean panel`: report blocking findings in full, and if-minor ones in one line each under `## Minor` (`F<n> [if-minor] title — path:line — the fix`). The final review triages them.
 
 ## Rules
@@ -53,7 +55,7 @@ Prove findings whenever running them is cheap; a short failing test is the best 
 | **G2 Contract** | a done-criterion, requirement or spec item isn't met, or has no test that would catch it breaking | the quoted criterion and where the code or tests fall short |
 | **G3 Defect** | wrong behavior, a crash or corruption on an input or state the Quality bar allows | a failing test or command, or a step-by-step trace |
 | **G4 Threat** | data loss, a security hole or a reliability failure caused by an actor or event the Quality bar includes | the concrete sequence of events |
-| **G5 Design** | structure that makes the code substantially harder to change, extend or test: a unit holding several responsibilities, one concern's state scattered into another unit, the same rule in two places, or a dependency or abstraction that no requirement needs or that existing code or the standard library replaces | the concrete change it makes harder, and the better structure, shown |
+| **G5 Design** | structure that makes the code substantially harder to change, extend or test: a unit holding several responsibilities; one concern's state scattered into another unit; the same rule, or the same data kept in step by hand, in two places; hidden shared mutable state; an interface that's easy to misuse; a dependency cycle, or core code depending on an outer layer; or a dependency or abstraction that no requirement needs or that existing code or the standard library replaces | the concrete change it makes harder, and the better structure, shown |
 
 A finding that passes no gate is **if-minor**: the orchestrator applies it only if the fix is small and leaves the code simpler or clearer. A surviving mutation or coverage gap blocks under G2 when the untested behavior is a done-criterion or requirement; otherwise it is if-minor.
 
@@ -69,6 +71,7 @@ A finding that passes no gate is **if-minor**: the orchestrator applies it only 
 6. Two writers to `cache.json` would race, but you found only one. → Question: "Does anything besides `sync()` write `cache.json`? Searching for the path settles it."
 7. The step adds artwork fetching to a 900-line `Engine` class that already downloads and deletes files: six private methods and three new maps keyed by library ID. The next change to artwork retries means reading all of `Engine`. → `[blocking G5, traced] [Medium] [maintainability]`; fix: an `ArtFetcher` that owns its queue and retry state, which `Engine` calls.
 8. The implementer extracted a 40-line `RetrySchedule` with one caller; it owns backoff state that would otherwise sit in the caller. → not reported: it gives one responsibility a home.
+9. The downloads store keeps `pinnedCount` beside the `pinned` set it counts, and `pin()`, `unpin()` and `forget()` each update both. Every new way of changing `pinned` must remember the count, and nothing checks that it does. → `[blocking G5, traced] [Medium] [maintainability]`; fix: derive the count from the set (`$derived(pinned.size)`). If some path already lets them disagree, that is a G3 finding too.
 
 ## Snapshot worktree
 
@@ -76,10 +79,11 @@ To run, mutate or experiment, use a throwaway copy of the user's current files (
 
 ```bash
 repo=$(git rev-parse --show-toplevel)
-wt=$("${CLAUDE_PLUGIN_ROOT}/scripts/tree.sh" worktree)
+wt=$("${CLAUDE_PLUGIN_ROOT}/scripts/tree.sh" worktree)            # the user's current files
+wt=$("${CLAUDE_PLUGIN_ROOT}/scripts/tree.sh" worktree <commit>)   # a PR review: the commit to review
 ```
 
-Ignored dependency folders aren't copied; reuse the main tree's instead of installing. Symlink each `node_modules` (`ln -s "$repo/node_modules" "$wt/node_modules"`, and per workspace package), set `CARGO_TARGET_DIR="$repo/target/review"`, or run the main tree's virtualenv Python by absolute path. Never install dependencies or build into a fresh directory: that costs minutes and gigabytes per review. If tests can only run from the main tree (for example fixed Docker mounts), reason about the tests instead of mutating them, and say so.
+Ignored dependency folders aren't copied; reuse the main tree's instead of installing. Symlink each `node_modules` (`ln -s "$repo/node_modules" "$wt/node_modules"`, and per workspace package), set `CARGO_TARGET_DIR="$repo/target/review"`, or run the main tree's virtualenv Python by absolute path. Never install dependencies or build into a fresh directory: that costs minutes and gigabytes per review. In a PR review, if the PR changes dependency manifests, the main tree's dependencies may not match: say which tests you couldn't run rather than installing. If tests can only run from the main tree (for example fixed Docker mounts), reason about the tests instead of mutating them, and say so.
 
 When done, always run `"${CLAUDE_PLUGIN_ROOT}/scripts/tree.sh" remove "$wt"`.
 
@@ -94,12 +98,13 @@ APPROVE | CHANGES REQUESTED (one sentence why)
 ## Findings
 ### F1 [blocking G4, traced] [High] [security] Short title
 - Where: path/to/file.rs:120-134, and the line at fault, quoted
-- Step: the step or branch that introduced it (panel reviews only)
+- Step: the step, branch or PR that introduced it (panel and PR reviews)
 - Problem:
 - Scenario: inputs/state → what happens → what should happen
 - Evidence: the command, test, quoted requirement or trace
 - Weight: likelihood, impact, fix cost
 - Fix: the change that solves the problem at its cause, sized to it (describe it; don't edit the user's code)
+- Comment: (PR reviews only) the comment to post, as `references/pr-comments.md` describes
 
 ## Test check (when you mutation-check tests: `references/tests.md`)
 Mutations: N run, K killed. Survivors: test, logic, mutation.

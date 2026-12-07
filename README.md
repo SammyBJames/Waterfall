@@ -11,7 +11,20 @@ A Claude Code plugin for plan-first development with skeptical, proportionate re
 
 Claude only opens and updates draft PRs. It never marks one ready, requests reviewers, merges, or amends a pushed commit, and rebased branches go out only through `gh stack push` and `gh stack sync`, whose lease checks refuse to overwrite work it hasn't seen.
 
-Waterfall is opinionated about structure (`skills/develop/references/design-principles.md`): code should be simple, extensible and easy to work with. Each unit has one responsibility and owns its state, dependencies on the network, storage and clock are passed in, extension points exist only where the domain expects change, and tests check behavior through public interfaces. The plan designs the units before any step is built, the implementer builds to the principles, and the step reviewer and the `maintainability-reviewer` hold the code to them.
+Waterfall is opinionated about structure (`skills/develop/references/design-principles.md`): code should be simple, extensible and easy to work with. Each unit has one responsibility and owns its state, each piece of data has one source of truth, dependencies point toward the core and those on the network, storage and clock are passed in, extension points exist only where the domain expects change, and tests check behavior through public interfaces. The plan designs the units before any step is built, the implementer builds to the principles, and the step reviewer and the `maintainability-reviewer` hold the code to them.
+
+## Reviewing collaborators' PRs
+
+`/waterfall:review-pr <pr>` reviews someone else's PR, or the whole stack it belongs to:
+
+1. **Architecture first.** An `architecture-reviewer` summarizes the stack's architectural decisions and judges whether they're the best fit for what the author is trying to do. If a better architecture exists, Claude shows you the case and asks whether to suggest it to the author before anyone reviews the code line by line.
+2. **Each PR.** A `pr-reviewer` per PR checks it across every dimension and writes each finding as a review comment: the problem, why it's a problem when that isn't obvious, and a fix, often as a GitHub suggestion. A `validator` confirms every finding before it becomes a comment.
+3. **The stack.** A specialist panel reviews the whole stack for what only shows across PRs.
+4. **You submit.** The comments go into your **pending review** on each PR, where only you can see them. You edit or delete any of them, then submit each review yourself.
+
+`/waterfall:rereview-pr <pr>` follows up after the author pushes changes. It fetches the latest stack, checks each thread you started, and resolves the threads whose problem is fixed. For threads that aren't fixed, or where the author replied, it drafts follow-up replies. It also reviews the new changes, adding any new problems as draft comments. Resolving threads is the only thing it does that others see straight away; it lists any thread the author resolved without fixing, for you to reopen.
+
+Review state lives in `.claude/reviews/pr-<bottom PR>/`, which is excluded from git.
 
 ## Commands
 
@@ -19,6 +32,8 @@ Waterfall is opinionated about structure (`skills/develop/references/design-prin
 |---|---|
 | `/waterfall:develop <task>` | Runs the full workflow. Rerun it in a new session to resume from the plan file. |
 | `/waterfall:review [base-ref] [--panel]` | Reviews the working tree or a branch, with one reviewer or the seven-specialist panel. |
+| `/waterfall:review-pr <pr>` | Reviews a collaborator's PR or stack, and leaves draft comments in your pending reviews. |
+| `/waterfall:rereview-pr <pr>` | Checks whether your earlier comments were fixed, resolves those that were, drafts follow-ups, and reviews the new changes. |
 | `/waterfall:comment-cleanup [base-ref \| files]` | Doc comment on every function, sparing inline comments, no history in comments. |
 | `/waterfall:change-summary [base-ref \| base...head]` | How it works, PR title and description, and commit message. |
 
@@ -30,6 +45,7 @@ Requirements:
 - `git` 2.31 or later and `bash`, for the snapshot helpers.
 - `python3`, for the check runner and the hook that keeps reviewers out of your working tree.
 - For draft PRs: the GitHub CLI, signed in (`gh auth login`), and a GitHub remote. Without them, PR titles and descriptions are written to files instead.
+- For `review-pr` and `rereview-pr`: the GitHub CLI, signed in, run from a checkout of the PR's repository.
 - For commit mode: the [`gh stack`](https://gh.io/stacks) extension (`gh extension install github/gh-stack`).
 
 ```bash
@@ -48,13 +64,15 @@ To update: `claude plugin marketplace update waterfall && claude plugin update w
 
 - `skills/develop/`: the orchestrator. `SKILL.md` gives the overview, and `references/` holds the design principles, planning, the plan template, lessons, the step loop, push points and PRs, the final review and git.
 - `skills/review-standards/`: rules every reviewer loads (evidence levels, weighing findings against the Quality bar, blocking gates, calibration examples, snapshot worktree, report format), plus one checklist per review dimension in `references/`, each with what not to report; the tests checklist holds the mutation-testing procedure.
+- `skills/review-pr/`, `skills/rereview-pr/`: review and re-review a collaborator's PR stack. The comment style is in `skills/review-standards/references/pr-comments.md`.
 - `skills/comment-cleanup/`, `skills/change-summary/`: run in a forked Sonnet subagent.
-- `agents/`: the `researcher`, `plan-reviewer` and `prototyper` for planning; the `implementer`, the step `reviewer` and the `validator`; and seven `*-reviewer` specialists for the push-point and final panels.
+- `agents/`: the `researcher`, `plan-reviewer` and `prototyper` for planning; the `implementer`, the step `reviewer` and the `validator`; seven `*-reviewer` specialists for the push-point and final panels; and the `architecture-reviewer` and `pr-reviewer` for reviewing collaborators' PRs.
 - `scripts/tree.sh`: working-tree fingerprint, snapshot commit, snapshot worktrees (under `~/.cache/waterfall/tmp`, or `$WATERFALL_CACHE`), and the repo's shared directory for the lessons file, all without touching your index.
+- `scripts/gh-review.py`: finds and fetches a PR stack, lists the review threads you started, adds comments and replies to your pending reviews, and resolves threads. It never submits a review.
 - `scripts/checks.py`: runs a plan's check suite once per working tree and caches the result in `~/.cache/waterfall/<repo>/checks/`.
 - `hooks/hooks.json` and `scripts/guard-review-writes.py`: block every Waterfall agent except the implementer from editing anything outside its snapshot worktree and report files.
 
-Models: the researcher and plan reviewer run on Opus at `high` effort; the reviewers, validator and prototyper on Opus at `medium`; and the implementer and the `comment-cleanup` and `change-summary` skills on Sonnet at `medium`. The orchestrator runs on your session's model; Opus is plenty. It does all the coordinating itself, because the main session's prompt cache lasts an hour while a subagent's lasts five minutes: a subagent that waits on other agents or on checks pays to re-cache its whole context every time.
+Models: the researcher, plan reviewer and architecture reviewer run on Opus at `high` effort; the reviewers (including the PR reviewer), validator and prototyper on Opus at `medium`; and the implementer and the `comment-cleanup` and `change-summary` skills on Sonnet at `medium`. The orchestrator runs on your session's model; Opus is plenty. It does all the coordinating itself, because the main session's prompt cache lasts an hour while a subagent's lasts five minutes: a subagent that waits on other agents or on checks pays to re-cache its whole context every time.
 
 ## Tuning
 

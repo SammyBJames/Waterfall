@@ -5,7 +5,7 @@
 #
 #   tree.sh fingerprint     print a hash of the working tree
 #   tree.sh snapshot        print a commit of the working tree on top of HEAD
-#   tree.sh worktree        create a detached worktree of a fresh snapshot and print its path
+#   tree.sh worktree [<commit>]  create a detached worktree of a fresh snapshot, or of <commit>, and print its path
 #   tree.sh remove <path>   remove a worktree made by `tree.sh worktree`
 #   tree.sh shared          print the repo's shared Waterfall directory (lessons), creating it
 #
@@ -40,7 +40,7 @@ case "${1:-}" in
   worktree)
     mkdir -p "$cache/tmp"
     base=$(mktemp -d "$cache/tmp/waterfall-review.XXXXXX")
-    git -C "$repo" worktree add --quiet --detach "$base/review" "$(snapshot)"
+    git -C "$repo" worktree add --quiet --detach "$base/review" "${2:-$(snapshot)}"
     echo "$base/review"
     ;;
   remove)
@@ -59,5 +59,5 @@ case "${1:-}" in
     grep -qxF '.claude/waterfall/' "$exclude" 2>/dev/null || echo '.claude/waterfall/' >>"$exclude"
     echo "$main/.claude/waterfall"
     ;;
-  *) echo "usage: tree.sh fingerprint | snapshot | worktree | remove <path> | shared" >&2; exit 2 ;;
+  *) echo "usage: tree.sh fingerprint | snapshot | worktree [<commit>] | remove <path> | shared" >&2; exit 2 ;;
 esac

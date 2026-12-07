@@ -17,4 +17,4 @@ Read `${CLAUDE_PLUGIN_ROOT}/skills/review-standards/references/tests.md`, then:
 2. Map coverage of the behaviors the scope adds or alters. Look hardest for behavior that only appears when several steps or groups work together.
 3. Mutation-check only tests for behavior that spans steps, tests added or changed after the step reviews, and tests of steps whose Record shows no mutation results. With no plan, check every new or changed test.
 
-Tag every finding with the step or branch that introduced it.
+Tag every finding with the step, branch or PR that introduced it.

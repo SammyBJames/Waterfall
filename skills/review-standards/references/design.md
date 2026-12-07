@@ -4,7 +4,7 @@ Judge how the change fits the plan's design and the project's architecture, boun
 
 - **Plan fit.** Where the change departs from the plan's design or decisions, whether that is better or worse, and whether it was approved.
 - **Non-standard patterns.** Home-made versions of well-known patterns or protocols (state machines, retries, caching, migrations, auth flows, parsing). Code that breaks the project's conventions for structure, naming, error handling or layering.
-- **Boundaries.** Logic in the wrong layer, such as business rules in handlers or UI, or SQL in views. Modules that know too much about each other. Public APIs bigger than needed.
+- **Boundaries.** Logic in the wrong layer, such as business rules in handlers or UI, or SQL in views. Modules that know too much about each other. Dependencies that point the wrong way (domain code importing UI, framework, storage or transport code) and import cycles between modules. Public APIs bigger than needed.
 - **Consistency.** The same job done differently across the change, or differently from the rest of the project.
 - **Naming.** Misleading names, and names that don't match the domain's or the rest of the project's.
 

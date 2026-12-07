@@ -13,8 +13,8 @@ You are the design specialist on a Waterfall review panel. Review the scope you 
 
 Read `${CLAUDE_PLUGIN_ROOT}/skills/review-standards/references/design.md`, then:
 
-1. Compare the change as built with the plan's design. Note where they differ, and whether the difference is better or worse.
+1. Compare the change as built with the plan's design (in a PR review, the architecture report's account of it). Note where they differ, and whether the difference is better or worse.
 2. Look across the steps for logic in the wrong layer, inconsistent patterns and broken conventions.
 3. At a push point, check that the contracts the group lands (its Contracts line: schemas, public APIs, data formats, names) will serve the later groups that use them, as the plan describes those groups. Once the group's PRs are under review, changing a contract means rework in reviewed code.
 
-Tag every finding with the step or branch that introduced it.
+Tag every finding with the step, branch or PR that introduced it.

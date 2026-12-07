@@ -13,4 +13,4 @@ You are the reliability specialist on a Waterfall review panel. Review the scope
 
 Read `${CLAUDE_PLUGIN_ROOT}/skills/review-standards/references/reliability.md`. Then, for each stateful operation the change adds or touches, list how it can fail (crash midway, retry, concurrent caller, timeout, restart, upgrade) and follow what happens.
 
-Tag every finding with the step or branch that introduced it.
+Tag every finding with the step, branch or PR that introduced it.

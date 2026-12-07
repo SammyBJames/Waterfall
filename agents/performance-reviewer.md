@@ -16,4 +16,4 @@ Read `${CLAUDE_PLUGIN_ROOT}/skills/review-standards/references/performance.md`, 
 1. List the hot paths the change adds or touches.
 2. Estimate each one's cost at the Quality bar's target scale. Check queries against the migrations' indexes, and measure in a snapshot worktree when that is cheap.
 
-Tag every finding with the step or branch that introduced it.
+Tag every finding with the step, branch or PR that introduced it.

@@ -17,4 +17,4 @@ Read `${CLAUDE_PLUGIN_ROOT}/skills/review-standards/references/correctness.md`, 
 2. Check that each thing the scope should deliver (the group's Delivers line, or the task's requirements for the whole change) is really there: it exists, does real work with no stub or placeholder, is called by what should call it, and real data reaches it. Steps can each pass review while the feature is never connected. What the plan keeps unwired or behind a flag only has to work when switched on. A gap is a blocking G2 finding.
 3. Prove each bug, with a failing test in a snapshot worktree where you can.
 
-Tag every finding with the step or branch that introduced it.
+Tag every finding with the step, branch or PR that introduced it.
