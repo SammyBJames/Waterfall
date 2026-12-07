@@ -10,11 +10,15 @@ after it verify without rerunning anything. Results are written by this script,
 not by an agent, so a cached PASS can be trusted.
 
 The checks run in a detached process, so a tool timeout never kills them: if they
-take longer than --wait seconds (default 540), the command exits 3 and running it
-again keeps waiting on the same run. Only one run per worktree is active; starting
-one for a changed tree stops the run for the old tree, whose result could no
-longer be used anyway. If the tree changes while checks run, the result is
-discarded.
+take longer than --wait seconds (default 100, which returns inside a shell tool's
+usual two-minute limit), the command exits 3 and running it again keeps waiting on
+the same run. Only one run per worktree is active; starting one for a changed tree
+stops the run for the old tree, whose result could no longer be used anyway. If
+the tree changes while checks run, the result is discarded.
+
+--rerun discards a tree's stored result and runs the checks again, once: the new
+result is marked as a rerun, and --rerun on that tree then reports it like any
+stored result. Repeating a --rerun command to keep waiting is therefore safe.
 
 checks.json: {"checks": [{"name": "rust-test", "run": "cargo test -q", "group": "rust",
                           "dir": "web", "timeout": 3600}, ...]}
@@ -204,11 +208,12 @@ def main():
 
     ap = argparse.ArgumentParser(description="Run a Waterfall plan's checks once per working tree.")
     ap.add_argument("config")
-    ap.add_argument("--wait", type=int, default=540, help="seconds to wait before returning (default 540)")
+    ap.add_argument("--wait", type=int, default=100, help="seconds to wait before returning (default 100)")
     ap.add_argument("--only", default="", help="comma-separated check names to run")
     ap.add_argument("--cached", action="store_true", help="print the stored result for this tree; never start a run")
     ap.add_argument("--rerun", action="store_true",
-                    help="discard the stored result for this tree and run again (for a flaky or environmental failure)")
+                    help="discard the stored result for this tree and run again, once (for a flaky or "
+                         "environmental failure)")
     args = ap.parse_args()
 
     top = Path(git(Path.cwd(), "rev-parse", "--show-toplevel"))
@@ -222,7 +227,12 @@ def main():
     rundir = cache / key
     result_file = rundir / "result.json"
 
-    if result_file.exists() and not args.rerun:
+    rerun_marker = rundir / "rerun"
+    rerun = args.rerun and result_file.exists() and not rerun_marker.exists()
+    if result_file.exists() and not rerun:
+        if args.rerun:
+            print(f"checks.py: this tree's checks have already been rerun; this is that result. To run them again, "
+                  f"delete {rundir}.")
         return report(rundir, json.loads(result_file.read_text()), cached=True)
     if args.cached:
         print(f"No stored result for tree {tree[:12]}: the checks haven't run on this exact tree.")
@@ -240,10 +250,13 @@ def main():
             print(f"checks.py: stopped the run for the previous tree {running['key'][:12]}; the tree has changed since.",
                   file=sys.stderr)
             running = None
-        if not (running and alive(running["pid"]) and running["key"] == key):
+        if rerun or not (running and alive(running["pid"]) and running["key"] == key):
             if rundir.exists():
                 for f in rundir.iterdir():
                     f.unlink()
+            if rerun:
+                rundir.mkdir(exist_ok=True)
+                rerun_marker.touch()
             proc = subprocess.Popen([sys.executable, __file__, "_run", str(config), key, str(top), ",".join(only)],
                                     cwd=top, start_new_session=True, stdin=subprocess.DEVNULL,
                                     stdout=subprocess.DEVNULL, stderr=open(cache / f"{key}.runner.log", "w"))
