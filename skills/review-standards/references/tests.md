@@ -6,7 +6,7 @@ Would the tests catch the bugs they claim to, and is the important behavior test
 - **Realism.** Mocks that hide the behavior under test. Fixtures too small to hit pagination, batching or limits. No test against the real database, file system or protocol where those matter.
 - **Flakiness.** Dependence on test order, wall-clock time, sleeps, the network, unseeded randomness or shared global state.
 - **Regression tests.** A bug fixed in this change without a test that fails without the fix.
-- **Over-testing.** Tests that repeat each other with trivially different inputs, test the framework instead of the change, or pin implementation details so any refactor breaks them.
+- **Over-testing.** Tests that repeat each other with trivially different inputs (one table-driven test would do), test the framework instead of the change, or reach into private state or pin implementation details so any refactor breaks them. Fakes much larger than the boundary they replace. Tests much larger than the code they cover (more than about 1.5×) are a sign to look for these.
 - **Conventions.** Location, naming and helpers that don't follow the project's. Names that don't say what the test checks. Duplicated setup that an existing helper covers.
 
 Test vectors for standards (RFCs, crypto, encodings) must come from the standard itself.
@@ -15,7 +15,7 @@ Test vectors for standards (RFCs, crypto, encodings) must come from the standard
 
 Mutate new or changed logic that makes real decisions: conditions, calculations, error paths, state changes. Skip glue, plain data and pass-through code.
 
-1. Make one realistic mutation per piece in your review worktree: flip a condition, shift a boundary by one, delete a call or early return, swap arguments, return a default, drop an error path.
+1. Make one realistic mutation per piece in your snapshot worktree: flip a condition, shift a boundary by one, delete a call or early return, swap arguments, return a default, drop an error path.
 2. Run only the tests meant to cover it, by name or filter (`cargo test -q -p <crate> <test_name>`, `pytest -q path::test`, `vitest run <file> -t <name>`). Script the apply, run and revert loop for all your mutations in one command.
 3. Record killed or survived, then undo it with `git -C "$wt" checkout -- .`.
 4. A survivor means a test misses the bug it should catch: name the test and the missing assertion.

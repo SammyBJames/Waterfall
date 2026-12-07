@@ -1,29 +1,29 @@
 # Final review
 
-You are a batch orchestrator running the final review of a plan with more than one batch. Every batch has had its own panel, and its PRs may be in peer review. So this review looks only for problems that show across batches, and every fix goes forward on a new branch on top of the stack.
+The final review runs at the last push point, before its push. Earlier groups' PRs may already be in review or merged, so every fix to them is a new commit on their branch, or a new branch for merged ones (`prs.md`, Fixing a pushed branch).
 
-Set the plan's status to `final review`. Check what happened to the batches' PRs while they were built (`git.md`, Before a later batch). The scope is `<stack-base>...<top>`. Take a tree fingerprint (`"${CLAUDE_PLUGIN_ROOT}/scripts/tree.sh" fingerprint`).
+Set the plan's status to `final review`. The scope is `<stack-base>...HEAD`, from the top of the stack. Take a tree fingerprint (`"${CLAUDE_PLUGIN_ROOT}/scripts/tree.sh" fingerprint`).
 
 ## 1. Launch the panel
 
-Choose specialists by what the batches do together; when in doubt, include one.
+Choose specialists by what the whole change touches; when in doubt, include one.
 
-| Specialist | Run it when… |
+| Specialist | Run it when the change… |
 |---|---|
 | `waterfall:correctness-reviewer` | always |
-| `waterfall:simplicity-reviewer` | always |
-| `waterfall:design-reviewer` | later batches build on earlier batches' modules or contracts |
-| `waterfall:tests-reviewer` | behavior only works when several batches work together |
-| `waterfall:security-reviewer` | a flow that spans batches handles outside input, auth or secrets |
-| `waterfall:reliability-reviewer` | a flow that spans batches writes persistent state or runs concurrently |
-| `waterfall:performance-reviewer` | a flow that spans batches sits on a hot path at the target scale |
+| `waterfall:maintainability-reviewer` | always |
+| `waterfall:design-reviewer` | adds modules, layers or public APIs, or departs from the plan's design |
+| `waterfall:tests-reviewer` | has behavior that only works when several steps or groups work together, or tests added after the step reviews |
+| `waterfall:security-reviewer` | handles outside input, auth, sessions or secrets; builds paths, shell commands, queries or URLs; or crosses a sandbox or plugin boundary |
+| `waterfall:reliability-reviewer` | writes persistent state, runs concurrent or background work, uses the network or IPC, or adds migrations |
+| `waterfall:performance-reviewer` | touches queries, loops over growing data, hot request or render paths, or large payloads, at a scale the Quality bar makes matter |
 
 Log skipped specialists and why in the plan's Final review section. Launch the chosen ones in parallel, in one message, each with:
 
 - the plan path and the scope;
-- each step's batch, branch and commit, to tag findings;
-- the Follow-ups list and the batch panels' reports (`.claude/plans/<feature>/batch-*-<specialist>.md`), which are settled and not to be re-reported;
-- what to look for, which no batch panel could see: requirements met only end to end, contracts used inconsistently across batches, drift from the plan's design, logic duplicated across batches, and gaps in end-to-end tests;
+- each step's group, branch and commit, to tag findings;
+- the Follow-ups list and the push-point panels' reports (`.claude/plans/<feature>/group-*-<specialist>.md`), whose blocking findings are settled and not to be re-reported;
+- what to look hardest at: the last group, which no lean panel has seen, and what only shows across groups: units that grew a step at a time, requirements met only end to end, contracts used inconsistently, drift from the design, logic and helpers duplicated across steps;
 - a report file, `.claude/plans/<feature>/final-<specialist>.md`.
 
 Keep their IDs, and check the fingerprint when they finish.
@@ -31,27 +31,26 @@ Keep their IDs, and check the fingerprint when they finish.
 ## 2. Validate
 
 1. Merge findings that share a root cause, noting every specialist that raised them.
-2. Send `traced` blocking findings to `waterfall:validator`s, one per report with its round and finding numbers, all in one message. Rejected ones close; downgraded ones become if-minor or accepted risks.
-3. Rule on each remaining finding: valid, invalid (rebut with evidence) or deferred (say why). Check the evidence of proven and confirmed findings instead of re-deriving it. Apply an if-minor finding only when its fix is small and leaves the code simpler.
-4. Log each valid blocking finding in your log (`.claude/plans/<feature>/final-log.md`) as an escape of the step that introduced it and of the batch whose panel missed it.
-5. Decide which Follow-ups belong in this change; any that change the plan are questions.
+2. Send `traced` blocking findings to validators, one per report with its finding numbers, all in one message. Rejected ones close; downgraded ones become if-minor or accepted risks.
+3. Rule on each remaining blocking finding: valid, invalid (rebut with evidence) or deferred (say why). Check proven and confirmed findings' evidence rather than re-deriving it.
+4. Triage every if-minor finding, this panel's and the lean panels' from the log, at once. Keep one only if its fix is small and leaves the code clearer or better structured; drop the rest with a line each in the log.
+5. Log each valid blocking finding as an escape in the Record of the step that introduced it, noting whether it was within that step's tier.
+6. Decide which Follow-ups belong in this change: only those that fix something already in it. Anything else stays a follow-up; one that changes the plan is an open question.
 
-## 3. Fix forward
+## 3. Fix
 
-Put every fix on one new branch at the top of the stack (`git.md`, Fixing forward), named in the repo's pattern or `<feature>/<nn>-final-review-fixes`. Don't change an earlier batch's branch. If the fixes are large or unrelated to each other, ask the main orchestrator whether to split them into a branch each.
+**Blocking findings:** put each fix on the branch that introduced the problem, lowest first: unpushed branches as in `git.md` (Fixing an earlier branch), pushed ones as a new commit (`prs.md`, Fixing a pushed branch), merged ones on a new fix branch on top. Make small fixes yourself, and give larger ones to a fresh `waterfall:implementer` as a fix task: the plan path and each report path with its finding numbers, with `model: "opus"` when a fix spans several steps or modules. Every bug fix gets a regression test.
 
-Make small fixes yourself. Give larger ones to a fresh `waterfall:implementer`, with `model: "opus"` when a fix spans several modules: the plan path, the briefs of the steps the fixes touch, the checks config and baseline, and each report path with its finding numbers. Every bug fix gets a regression test, and fixes follow the comment rules in the `comment-cleanup` skill. Run `checks.py` once the fixes are in.
+**Kept if-minor findings:** one fresh `waterfall:implementer` makes them all, as one cleanup commit on the top branch (one per branch if they belong to unpushed branches), with the plan path and the list of report paths and finding numbers. Check its diff yourself; it doesn't go back to the reviewers.
+
+Run `checks.py` on each branch you touch and on the top branch.
 
 ## 4. Re-review
 
-For each specialist with open findings, append your answers to its report file under `## Orchestrator response (round <k>)` as `F<n>: fixed (commit) | rebutted (evidence) | deferred (why)`, then SendMessage it the round. Repeat validate → fix → re-review for at most 5 rounds, counted from those sections in the report files, not from memory. Settle a finding as soon as a round passes with no new evidence, and settle the rest after round 5. Log each settled dispute in the plan's Decisions.
-
-If the fixes added code, SendMessage the simplicity reviewer the fixes to check that each is the smallest fix for its finding, then run one validate → fix round on what it reports.
+For each specialist with open blocking findings, append your answers to its report file under `## Orchestrator response (round <k>)` as `F<n>: fixed (branch and commit) | rebutted (evidence) | deferred (why)`, then send it the round (resume it, or start a fresh one from the report file if its context is large). Don't message specialists with nothing open. Repeat validate → fix → re-review for at most 3 rounds, counted from those sections in the report files. Settle a finding as soon as a round passes with no new evidence, settle the rest after round 3, and log each settled dispute in the plan's Decisions and the final overview.
 
 ## 5. Docs and specs
 
-On the fix branch, bring the README, design docs, requirements status and API spec in line with anything the batch reviews couldn't cover alone, such as an overview of the whole feature.
+Bring the README, design docs, requirements status and API spec in line with what was built, each update on the branch whose step introduced the behavior, unless that PR is merged.
 
-## 6. Draft PR and report
-
-If there is a fix branch, open its draft PR (`draft-prs.md`), with a body that says which earlier PR each fix belongs to. Record the review in the plan's Final review section, then send the main orchestrator your report.
+Then record the review in the plan's Final review section, and finish the push point (`prs.md`, steps 3–6), pushing the last group, the fixes to earlier branches and any fix branch together.

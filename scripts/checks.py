@@ -56,7 +56,7 @@ def fingerprint(top):
 
 
 def cache_dir(top):
-    """Returns this repo's checks cache, shared by its worktrees and matching tree.sh's layout."""
+    """Returns this repo's checks cache, shared by its worktrees."""
     common = git(top, "rev-parse", "--path-format=absolute", "--git-common-dir")
     main = os.path.dirname(common) if os.path.basename(common) == ".git" else common
     base = os.environ.get("WATERFALL_CACHE") or os.path.join(

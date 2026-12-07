@@ -1,8 +1,8 @@
 {
   "name": "waterfall",
   "displayName": "Waterfall",
-  "description": "Plan-first development workflow: a researched and reviewed design plan, small implementation steps in batches, a review of every step sized to its risk, a specialist panel and draft PRs for each batch, and a final review of the whole change.",
-  "version": "0.2.0",
+  "description": "Plan-first development workflow: a researched, reviewed design plan approved once, small implementation steps with a review of each sized to its risk, draft PRs pushed a few at a time as the work goes, and a specialist review panel for the whole change.",
+  "version": "0.3.0",
   "author": {
     "name": "Sam Bradley",
     "url": "https://github.com/SammyBJames"

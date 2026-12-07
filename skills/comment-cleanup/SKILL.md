@@ -1,6 +1,6 @@
 ---
 name: comment-cleanup
-description: "Cleans up comments in changed code: a doc comment on every function, inline comments only where the code can't explain itself, and no history. Use when asked to tidy comments or docs, and for Waterfall's comment pass."
+description: "Cleans up comments in changed code: a doc comment on every public function and type, inline comments only where the code can't explain itself, and no history. Use when asked to tidy comments or docs, and for Waterfall's comment pass."
 argument-hint: "[base-ref | files...]"
 context: fork
 model: sonnet
@@ -24,7 +24,7 @@ In changed files, touch only comments on functions the change added or altered, 
 
 ## Rules
 
-1. **Every function and method gets a doc comment,** including private ones and test helpers, but not test cases whose names say what they check. Say what it does and, if not obvious, why it exists, plus what a caller must know: inputs and outputs, units, errors, side effects, invariants, ordering. One sentence is often enough. Don't restate the signature or narrate the body.
+1. **Every public or exported function, method, type and module gets a doc comment;** a private one gets one only when its name and signature don't say enough. Test cases and test helpers don't need one. Say what it does and, if not obvious, why it exists, plus what a caller must know: inputs and outputs, units, errors, side effects, invariants, ordering. One sentence is often enough. Don't restate the signature or narrate the body.
 2. **Inline comments are rare.** Keep one only for what the code can't say: a non-obvious reason, a workaround and its cause, a subtle invariant, a tricky algorithm, or a reference such as an RFC section. Delete comments that restate the code. If a comment explains *what* the code does, note in your summary that a better name would help; don't rename anything.
 3. **Comments describe the code as it is.** Remove history and process: "now", "new", "changed to", "previously", "no longer", "fixed", "added for step 3", "per the reviewer", "per the plan". Remove commented-out code and untracked TODOs.
 4. **Comments must be true.** Check each one you keep against the names, parameters, units, error behavior and references in the code.
